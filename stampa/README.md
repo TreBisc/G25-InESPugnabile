@@ -38,7 +38,7 @@ Ogni parte è di un solo colore: niente stampa multimateriale. I grammi sono sti
 |---|---|---|---|---|
 | `corpo` | nero | 180 × 210 × 150 | faccia frontale | 336 g |
 | `paratia` | nero | 176 × 206 × 50 | lato caveau | 78 g |
-| `coperchio_posteriore` | nero | 176 × 206 × 7 | faccia esterna | 53 g |
+| `coperchio_posteriore` | nero | 176 × 206 × 7 | faccia esterna | 54 g |
 | `porta` | bianco | 146 × 100 × 33 | faccia frontale | 52 g |
 | `pannello_interfaccia` | nero | 146 × 89 × 17 | faccia frontale | 33 g |
 | `staffa_stepper` | nero | 37 × 38 × 21 | capovolta | 10 g |
@@ -46,7 +46,7 @@ Ogni parte è di un solo colore: niente stampa multimateriale. I grammi sono sti
 | `sportello_batteria` | nero | 54 × 21 × 1,6 | faccia esterna | 2 g |
 | `chiavistello` | nero | 27 × 12 × 4 | piatto | 1 g |
 
-Totale circa **565 g** (606 g con brim, supporti e scarti): 515 g di nero e 52 g di bianco.
+Totale circa **569 g** (608 g con brim, supporti e scarti): 517 g di nero e 52 g di bianco.
 
 **Supporti:** servono solo sotto la faccia frontale della colonna del servo, dentro il corpo (un
 piano di 15 × 45 mm a 32 mm dal piatto). Il resto si stampa senza supporti.

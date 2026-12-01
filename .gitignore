@@ -4,3 +4,4 @@ node_modules/
 *.blend1
 __pycache__/
 ~$*
+.impeccable/hook.cache.json

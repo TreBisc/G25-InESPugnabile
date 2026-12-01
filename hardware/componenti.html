@@ -114,7 +114,7 @@ a{color:var(--accent)}
   </div>
   <span class="label blue">Hardware · Elenco componenti</span>
   <h1>Cosa c'è dentro il caveau</h1>
-  <p class="lead">I 18 componenti del progetto, con la loro funzione nella cassaforte e il punto in cui stanno nel modello 3D Monolite. Due voci non hanno foto: il sensore a ultrasuoni, che non usiamo, e il pulsante di reset.</p>
+  <p class="lead">I 18 componenti del progetto, con la loro funzione nella cassaforte e il punto in cui stanno nel modello 3D Monolite. Solo il sensore a ultrasuoni, che non usiamo, non ha la foto.</p>
   <nav aria-label="Sezioni">
     <a href="#cervello">Cervello</a>
     <a href="#interfaccia">Interfaccia</a>
@@ -262,13 +262,13 @@ a{color:var(--accent)}
       </div>
     </article>
     <article class="card">
-      <figure><div class="nophoto">Foto mancante</div></figure>
+      <figure><img src="foto/pulsante-reset.jpg" alt="Micro pulsante tattile nero da 6 per 6 millimetri con quattro piedini" loading="lazy"></figure>
       <div class="body">
-        <div class="title"><h3>Pulsante di reset</h3><span class="model">micro pulsante</span></div>
-        <div class="chips"><span class="chip">pin EN</span></div>
+        <div class="title"><h3>Pulsante di reset</h3><span class="model">pulsante tattile 6 × 6 mm</span></div>
+        <div class="chips"><span class="chip">pin EN</span><span class="chip muted">4 piedini</span></div>
         <dl>
-          <div><dt>Funzione</dt><dd>Riavvia la scheda senza staccare la batteria.</dd></div>
-          <div><dt>Nel modello</dt><dd>Foro incassato nel coperchio posteriore, così non si preme per sbaglio.</dd></div>
+          <div><dt>Funzione</dt><dd>Riavvia la scheda senza staccare la batteria: collega EN a GND finché è premuto. I 4 piedini sono collegati a coppie, quindi ne bastano 2 su lati opposti.</dd></div>
+          <div><dt>Nel modello</dt><dd>Sede di 6,4 × 6,4 mm sul lato interno del coperchio posteriore. Da fuori si vede solo un foro Ø3,5 e il pulsante si preme con una punta, così non parte per sbaglio.</dd></div>
         </dl>
       </div>
     </article>

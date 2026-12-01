@@ -783,7 +783,9 @@ tag(part, NERO, C_PRINT)
 cover = rr_y("coperchio_posteriore", -XI + 0.25, XI - 0.25, ZI0 + 0.25, ZI1 - 0.25, R_IN - 0.25, COVER_Y0, D)
 cut(cover, [cyl("foro", (sx, cz), M3_CLR, 'Y', COVER_Y0 - 1, D + 1, seg=24) for sx, cz in COVER_SCREWS])
 cut(cover, rr_y("passacavo_usb", -8, 8, 190, 201, 2.0, COVER_Y0 - 1, D + 1))       # cavo USB per programmare la scheda
-cut(cover, [rr_y("feritoia", 8 if sx > 0 else -60, 60 if sx > 0 else -8, 30 + 9 * k, 34.5 + 9 * k, 2.25, COVER_Y0 - 1, D + 1)
+# feritoie fino a ±54: restano 5 mm di pieno prima del foro dell'interruttore (HW_SW[0] - 7 = 59)
+SLOT_X1 = 54.0
+cut(cover, [rr_y("feritoia", 8 if sx > 0 else -SLOT_X1, SLOT_X1 if sx > 0 else -8, 30 + 9 * k, 34.5 + 9 * k, 2.25, COVER_Y0 - 1, D + 1)
            for sx in (-1, 1) for k in range(18)])
 # vano batteria: apertura per lo sportello, tacca per l'unghia, scanalature per i dentini
 DOOR_OP = (-27.0, 27.0, BATT_Z0 - 0.3, BATT_Z0 + 19.7)
