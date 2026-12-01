@@ -1,10 +1,20 @@
 #InESPugnabile - buzzer piezo
-#Parte dalla classe BUZZER della prof (buzzer_prof.py): il suo play() aspetta con sleep_ms
-#tra una nota e l'altra, quindi qui le note vengono suonate una alla volta da aggiorna(),
-#senza bloccare il ciclo principale.
+#Parte dalla classe BUZZER della prof (laboratorio/Codice Python (prof)/8.buzzer.py):
+#stesso PWM con duty a 0 all'avvio, stesse note, frequenza 0 = pausa.
+#La differenza: il play() della prof aspetta con sleep_ms tra una nota e l'altra e blocca la scheda,
+#qui invece le note si suonano una alla volta da aggiorna(), senza fermare il ciclo principale.
 
 import time
-from buzzer_prof import BUZZER, C6, E6, G6, C7, A4, E5
+from componenti_base import ComponentePWM
+
+#================ NOTE (dalla tabella della prof) ================
+
+A4 = 440
+E5 = 659
+C6 = 1047
+E6 = 1319
+G6 = 1568
+C7 = 2093
 
 #================ SUONI DELLA CASSAFORTE ================
 #Ogni suono e' una lista di (frequenza, durata in ms). Frequenza 0 = pausa, come nella prof.
@@ -18,10 +28,10 @@ SIRENA = [(2500, 300), (1500, 300)]
 
 #================ BUZZER NON BLOCCANTE ================
 
-class Buzzer(BUZZER):
+class Buzzer(ComponentePWM):
     def __init__(self, pin=27, volume=512):
-        super().__init__(pin)
-        self.volume = volume        #duty usato per suonare (512 = circa 50%)
+        super().__init__(pin, 1000)     #come la prof: PWM sul pin e duty a 0, cioe' spento
+        self.volume = volume            #duty usato per suonare (512 = circa 50%)
         self.suono = []
         self.indice = 0
         self.ripeti = False
@@ -35,6 +45,7 @@ class Buzzer(BUZZER):
         self.avvia_nota(time.ticks_ms())
 
     def avvia_nota(self, adesso):
+        #Una sola nota del for del play() della prof
         frequenza = self.suono[self.indice][0]
         if frequenza == 0:
             self.pwm.duty(0)            #pausa
@@ -44,18 +55,21 @@ class Buzzer(BUZZER):
         self.inizio_nota = adesso
 
     def ferma(self):
+        #Come lo stop() della prof, e in piu' dimentica il suono in corso
         self.suono = []
         self.ripeti = False
-        self.stop()                     #metodo della prof: duty a 0
+        self.pwm.duty(0)
 
     def sta_suonando(self):
         return len(self.suono) > 0
 
     def suona_sirena(self):
+        #Se la sirena sta gia' suonando non la fa ripartire da capo
         if not (self.ripeti and self.suono is SIRENA):
             self.suona(SIRENA, ripeti=True)
 
     def aggiorna(self, adesso):
+        #Al posto dello sleep_ms della prof: si passa alla nota dopo solo quando la durata e' passata
         if not self.suono:
             return
         durata = self.suono[self.indice][1]
@@ -68,3 +82,8 @@ class Buzzer(BUZZER):
                 return
             self.indice = 0
         self.avvia_nota(adesso)
+
+    def __str__(self):
+        if not self.suono:
+            return "Buzzer: muto"
+        return "Buzzer: nota %d di %d%s" % (self.indice + 1, len(self.suono), " (ripete)" if self.ripeti else "")

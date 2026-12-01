@@ -24,9 +24,11 @@ MicroPython per la Zerynth EVA-ZM1 (ESP32-WROOM-32SE). Stile del codice: [`../ST
 | `rete.py` | `ConnessioneRete`: Wi-Fi e MQTT come nel codice della prof, con riconnessione |
 | `componenti_base.py` | Classi base: `ComponenteDigitale`, `ComponenteDigitaleMultiplo`, `SensoreDigitale`, `ComponentePWM`, `ComponenteI2C` |
 | `tastierino.py` | `Tastierino4x4`: scansione a matrice con debounce |
-| `display_oled.py` | `DisplayOLED`: 6 righe di testo, ridisegna solo se cambia |
+| `display_oled.py` | `DisplayOLED`: logo all'avvio, schermate di stato e del PIN con layout fisso, ridisegna solo se cambia |
+| `logo.py` | Schermata di avvio 128×64 (simbolo + nome), generata da `../strumenti/genera_logo_oled.py` |
+| `icone.py` | Icone del display (simbolo piccolo, lucchetti, avviso, ingranaggio) disegnate pixel per pixel |
 | `semaforo.py` | `LedStato`, `Semaforo`: colori fissi o lampeggianti |
-| `buzzer.py` | `Buzzer`: estende la `BUZZER` della prof, suoni non bloccanti |
+| `buzzer.py` | `Buzzer`: parte dalla `BUZZER` della prof, suoni non bloccanti |
 | `sensori_digitali.py` | `SensoreHall`, `SensoreIR`, `SensorePIR` |
 | `sensore_dht22.py` | `SensoreAmbientale`, `SensoreDHT22` (dal Mini project) |
 | `sensore_luce.py` | `SensoreLuceTSL2561`: lux dai due canali del sensore |
@@ -34,7 +36,6 @@ MicroPython per la Zerynth EVA-ZM1 (ESP32-WROOM-32SE). Stile del codice: [`../ST
 | `servo.py` | `ServoSG90` (duty 26–123 della prof) |
 | `stepper.py` | `Stepper28BYJ48`: half-step della prof, un passo per chiamata |
 | `ssd1306.py` | Driver OLED della prof, invariato |
-| `buzzer_prof.py` | Classe `BUZZER` e note della prof, invariate |
 
 ## Collegamenti
 

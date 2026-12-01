@@ -1,101 +1,138 @@
-#InESPugnabile - PASSO 1 della revisione: prova delle classi base (componenti_base.py)
-#Questo main cambia a ogni passo: prova solo le classi gia' approvate e quella in revisione.
-#Il programma completo (ancora da revisionare) e' in bozze/main_completo.py.
+#InESPugnabile - programma principale, costruito un componente alla volta
+#PASSO 4: semaforo + buzzer + display OLED + tastierino.
 #
-#Cosa si deve vedere:
-#- il LED rosso del semaforo (GPIO 26) lampeggia ogni mezzo secondo;
-#- i 4 LED della schedina ULN2003 si accendono uno alla volta (stepper fermo, si accende una bobina per volta);
-#- il buzzer fa un beep all'avvio;
-#- sul terminale: i dispositivi I2C trovati e ogni cambio del PIR (passare la mano davanti).
+#File da caricare sulla scheda con Thonny:
+#  gia' caricati: componenti_base.py, semaforo.py, buzzer.py, ssd1306.py, logo.py
+#  nuovi: tastierino.py, icone.py
+#  da sovrascrivere: display_oled.py (nuovo layout), config.py, main.py
+#Poi aprire main.py DALLA SCHEDA e premere Run.
+#
+#Collegamenti:
+#- semaforo, buzzer e display come prima
+#- tastierino: cavo piatto da 8 fili. Con i tasti verso di voi, da sinistra:
+#  R1 -> GPIO 32, R2 -> GPIO 33, R3 -> GPIO 13, R4 -> GPIO 5,
+#  C1 -> GPIO 14, C2 -> GPIO 15, C3 -> GPIO 2,  C4 -> GPIO 0
+#  (niente resistenze: le colonne usano il pull-up interno dell'ESP32)
+#
+#Cosa si deve vedere: logo, poi la schermata CHIUSA. Da qui comanda il tastierino:
+#- cifre 0-9: bip e schermata PIN, una casella per cifra (in questa prova le cifre si vedono);
+#- *  : cancella l'ultima cifra scritta;
+#- #  : schermata APERTA "ACCESSO OK", semaforo verde e quattro note salenti;
+#- A  : schermata CHIUSA, semaforo rosso fisso e due note discendenti;
+#- B  : schermata GUASTO, giallo lampeggiante e tre note uguali;
+#- C  : schermata ALLARME, rosso lampeggiante e sirena;
+#- D  : spegne semaforo, buzzer e display (risparmio energetico); un tasto qualsiasi li riaccende.
+#Sul terminale si legge ogni tasto premuto: provateli tutti e 16, ognuno deve dare il suo simbolo.
+#Con Stop in Thonny si spegne tutto.
 
 from machine import Pin, I2C
 import time
-from componenti_base import ComponenteDigitale, ComponenteDigitaleMultiplo, SensoreDigitale
-from componenti_base import ComponentePWM, ComponenteI2C
+
+import config
+import icone
+from semaforo import Semaforo
+from buzzer import Buzzer
+import buzzer as suoni
+from display_oled import DisplayOLED
+from tastierino import Tastierino4x4
 
 #================ OGGETTI ================
 
-led = ComponenteDigitale(26)
-bobine = ComponenteDigitaleMultiplo((16, 17, 19, 23))
-pir = SensoreDigitale(39, attivo_basso=False, nome="PIR")
-buzzer = ComponentePWM(27, 1000)
+semaforo = Semaforo(config.PIN_LED_ROSSO, config.PIN_LED_GIALLO, config.PIN_LED_VERDE,
+                    config.INTERVALLO_LAMPEGGIO_MS)
+buzzer = Buzzer(config.PIN_BUZZER, config.VOLUME_BUZZER)
+tastierino = Tastierino4x4(config.PIN_RIGHE, config.PIN_COLONNE, config.DEBOUNCE_TASTI_MS)
 
-i2c = I2C(0, scl=Pin(22), sda=Pin(21), freq=400000)
-oled = ComponenteI2C(i2c, 0x3C)
-luce = ComponenteI2C(i2c, 0x39)
-accelerometro = ComponenteI2C(i2c, 0x68)
+#Un solo bus I2C per tutti i dispositivi I2C della cassaforte
+i2c = I2C(0, scl=Pin(config.PIN_SCL), sda=Pin(config.PIN_SDA), freq=400000)
+print("Dispositivi I2C trovati:", [hex(indirizzo) for indirizzo in i2c.scan()])
+display = DisplayOLED(i2c)
 
 #================ VARIABILI GLOBALI ================
 
-led_acceso = False
-t_led = time.ticks_ms()
+#Legenda dei tasti in basso sul display
+CANCELLA = "* CANC"
+CONFERMA = "# OK"
 
-bobina = 0
-t_bobina = time.ticks_ms()
-
-t_beep = time.ticks_ms()
-beep_attivo = False
+#Cosa mostra il display adesso: "CHIUSA", "PIN", "APERTA", "GUASTO", "ALLARME"
+schermata = "CHIUSA"
+cifre = ""              #cifre scritte (prova: il PIN vero arrivera' con gestore_pin.py)
 
 #================ FUNZIONI DEL PROGRAMMA ================
 
-def prova_i2c():
-    print("Dispositivi I2C:", [hex(indirizzo) for indirizzo in i2c.scan()])
-    print("OLED 0x3C presente:", oled.presente())
-    print("TSL2561 0x39 presente:", luce.presente())
-    print("MPU-6050 0x68 presente:", accelerometro.presente())
+def gestisci_tasto(tasto):
+    #Prova del tastierino: ogni tasto fa qualcosa di visibile con i componenti gia' approvati
+    global schermata, cifre
+    print("TASTO:", tasto)
+    display.accendi()                   #dopo D il display era spento
 
-def avvia_beep():
-    global beep_attivo, t_beep
-    buzzer.pwm.duty(512)
-    beep_attivo = True
-    t_beep = time.ticks_ms()
+    if tasto in "0123456789":
+        if len(cifre) < config.LUNGHEZZA_MAX_PIN:
+            cifre = cifre + tasto
+        schermata = "PIN"
+        buzzer.suona(suoni.SUONO_TASTO)
+    elif tasto == "*":
+        cifre = cifre[:-1]              #toglie solo l'ultima cifra
+        schermata = "PIN"
+        buzzer.suona(suoni.SUONO_TASTO)
+    elif tasto == "#":
+        cifre = ""
+        schermata = "APERTA"
+        semaforo.imposta(Semaforo.VERDE)
+        buzzer.suona(suoni.SUONO_PIN_OK)
+    elif tasto == "A":
+        cifre = ""
+        schermata = "CHIUSA"
+        semaforo.imposta(Semaforo.ROSSO)
+        buzzer.suona(suoni.SUONO_CHIUSURA)
+    elif tasto == "B":
+        schermata = "GUASTO"
+        semaforo.imposta(Semaforo.GIALLO, lampeggia=True)
+        buzzer.suona(suoni.SUONO_GUASTO)
+    elif tasto == "C":
+        schermata = "ALLARME"
+        semaforo.imposta(Semaforo.ROSSO, lampeggia=True)
+        buzzer.suona_sirena()
+    elif tasto == "D":
+        semaforo.spegni()
+        buzzer.ferma()
+        display.spegni()
 
-def aggiorna_beep(adesso):
-    global beep_attivo
-    if beep_attivo and time.ticks_diff(adesso, t_beep) >= 200:
-        buzzer.pwm.duty(0)
-        beep_attivo = False
-
-def lampeggia_led(adesso):
-    global led_acceso, t_led
-    if time.ticks_diff(adesso, t_led) >= 500:
-        t_led = adesso
-        led_acceso = not led_acceso
-        if led_acceso:
-            led.accendi()
-        else:
-            led.spegni()
-
-def scorri_bobine(adesso):
-    global bobina, t_bobina
-    if time.ticks_diff(adesso, t_bobina) >= 300:
-        t_bobina = adesso
-        pattern = [0, 0, 0, 0]
-        pattern[bobina] = 1
-        bobine.scrivi_pattern(pattern)
-        bobina = (bobina + 1) % 4
-
-def controlla_pir():
-    if pir.aggiorna():
-        print(pir)
+def aggiorna_display():
+    #Si puo' chiamare a ogni giro: DisplayOLED ridisegna solo se la schermata cambia
+    if schermata == "PIN":
+        nota = "%d/%d" % (len(cifre), config.LUNGHEZZA_MAX_PIN)
+        display.mostra_pin(cifre, config.LUNGHEZZA_MAX_PIN, nascondi=False, nota=nota,
+                           sinistra=CANCELLA, destra=CONFERMA)
+    elif schermata == "APERTA":
+        display.mostra_stato("APERTA", icone.LUCCHETTO_APERTO, "ACCESSO OK", "BENTORNATO",
+                             destra="A CHIUDI")
+    elif schermata == "GUASTO":
+        display.mostra_stato("GUASTO", icone.INGRANAGGIO, "CONTROLLA", "LA PORTA")
+    elif schermata == "ALLARME":
+        display.mostra_stato("ALLARME", icone.AVVISO, "INSERISCI", "IL PIN")
+    else:
+        display.mostra_stato("CHIUSA", icone.LUCCHETTO_CHIUSO, "DIGITA", "IL PIN")
 
 #================ PROGRAMMA PRINCIPALE ================
 
-print("Passo 1 - prova componenti_base.py")
-prova_i2c()
-print(pir)
-avvia_beep()
+print("InESPugnabile - passo 4: semaforo + buzzer + display + tastierino")
+
+#Logo all'accensione. L'attesa e' fuori dal ciclo principale: succede una volta sola all'avvio.
+display.mostra_logo()
+time.sleep_ms(config.DURATA_LOGO_MS)
 
 try:
     while True:
         adesso = time.ticks_ms()
-        lampeggia_led(adesso)
-        scorri_bobine(adesso)
-        aggiorna_beep(adesso)
-        controlla_pir()
+        tasto = tastierino.aggiorna(adesso)     #None se nessun tasto nuovo
+        if tasto is not None:
+            gestisci_tasto(tasto)
+        aggiorna_display()
+        semaforo.aggiorna(adesso)               #fa lampeggiare il LED quando serve
+        buzzer.aggiorna(adesso)                 #passa alla nota successiva quando e' il momento
 except KeyboardInterrupt:
-    #Con Stop in Thonny si spegne tutto
-    led.spegni()
-    bobine.spegni_tutti()
-    buzzer.pwm.duty(0)
-    print("Prova terminata")
+    semaforo.spegni()
+    buzzer.ferma()
+    display.pulisci()
+    print("Programma fermato")
