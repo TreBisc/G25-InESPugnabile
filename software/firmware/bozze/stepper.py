@@ -21,7 +21,7 @@ class Stepper28BYJ48(ComponenteDigitaleMultiplo):
     )
     PASSI_GIRO = 4096
 
-    def __init__(self, pin1=16, pin2=17, pin3=19, pin4=23, intervallo=3):
+    def __init__(self, pin1=16, pin2=17, pin3=19, pin4=23, intervallo=5):
         super().__init__((pin1, pin2, pin3, pin4))
         self.posizione = 0
         self.destinazione = 0
@@ -40,6 +40,11 @@ class Stepper28BYJ48(ComponenteDigitaleMultiplo):
         #Si ferma dove si trova e toglie corrente alle bobine
         self.destinazione = self.posizione
         self.spegni_tutti()
+
+    def azzera(self):
+        #Il punto in cui si trova ora diventa la posizione 0
+        self.posizione = 0
+        self.destinazione = 0
 
     def arrivato(self):
         return self.posizione == self.destinazione

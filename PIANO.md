@@ -62,7 +62,7 @@ Nessuna bozza viene cancellata: ogni file esce da `bozze/` solo quando arriva il
 | 9 | Accelerometro MPU-6050 | `sensore_movimento.py` | soglia letta dal gestore a ogni controllo |
 | 10 | Servo SG90 | `servo.py` | |
 | 11 | Stepper 28BYJ-48 | `stepper.py` | |
-| 12 | Porta | `porta.py` | servo + stepper + Hall + IR insieme |
+| 12 | Porta | `porta.py` | servo + stepper + Hall insieme (zero dal Hall, 90° contati in passi) |
 | 13 | PIN | `gestore_pin.py` | |
 | 14 | Allarmi | `allarmi.py` | usa riferimento + margine, soglie dal gestore |
 | 15 | Rete | `rete.py` | + topic `soglie` |
@@ -124,7 +124,7 @@ Stessa regola della Fase 1: un pezzo alla volta, revisione del gruppo, poi il su
 2. Stampare i **provini** (incastri, sede del dado, gancio, perno/asola, sportello) e tarare i giochi.
 3. Revisione del gruppo sui render e **conferma finale** del modello (v2).
 4. Stampa delle parti, montaggio secondo `stampa/README.md`, cablaggio definitivo.
-5. Taratura sul pezzo vero: `PASSI_APERTURA`, `VERSO_APERTURA`, angoli del chiavistello, livelli Hall/IR;
+5. Taratura sul pezzo vero: `PASSI_APERTURA`, `PASSI_ACCOSTO`, `VERSO_APERTURA`, angoli del chiavistello, livelli Hall/IR;
    le soglie iniziali si rifanno con la cassaforte chiusa (e restano modificabili dalla dashboard).
 
 ## Fase 4 — Video, PowerPoint, guida utente
@@ -144,6 +144,6 @@ Stessa regola della Fase 1: un pezzo alla volta, revisione del gruppo, poi il su
 - **Fase 2:** dashboard prima col simulatore, poi con la scheda vera; ogni comando della dashboard deve
   produrre l'effetto e l'evento corrispondente.
 - **Fase 2.1:** allarme provocato → messaggio Telegram; `/apri` da chat non autorizzata → rifiutato.
-- **Fase 3:** controllo collisioni dello script, provini, poi porta che apre e chiude da sola con i fine corsa.
+- **Fase 3:** controllo collisioni dello script, provini, poi porta che apre e chiude da sola (Hall e conteggio dei passi).
 - **Fase 4:** prova generale della presentazione con il video, entro il 28 gennaio.
 

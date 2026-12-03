@@ -30,8 +30,9 @@ MicroPython per la Zerynth EVA-ZM1 (ESP32-WROOM-32SE). Stile del codice: [`../ST
 | `semaforo.py` | `LedStato`, `Semaforo`: colori fissi o lampeggianti |
 | `buzzer.py` | `Buzzer`: parte dalla `BUZZER` della prof, suoni non bloccanti |
 | `sensori_digitali.py` | `SensoreHall`, `SensoreIR`, `SensorePIR` |
+| `soglie.py` | `GestoreSoglie`: soglie modificabili a scheda accesa, salvate in `soglie.json` |
 | `sensore_dht22.py` | `SensoreAmbientale`, `SensoreDHT22` (dal Mini project) |
-| `sensore_luce.py` | `SensoreLuceTSL2561`: lux dai due canali del sensore |
+| `sensore_luce.py` | `SensoreLuceTSL2561`: lux dai due canali del sensore, riferimento a riposo |
 | `sensore_movimento.py` | `AccelerometroMPU6050`: scostamento dall'accelerazione a riposo |
 | `servo.py` | `ServoSG90` (duty 26–123 della prof) |
 | `stepper.py` | `Stepper28BYJ48`: half-step della prof, un passo per chiamata |
@@ -47,7 +48,6 @@ MicroPython per la Zerynth EVA-ZM1 (ESP32-WROOM-32SE). Stile del codice: [`../ST
 | Semaforo rosso / giallo / verde | 26 / 12 / 25 |
 | Buzzer | 27 |
 | Hall HW-484 (DO) | 34 |
-| IR porta a 90° | 35 |
 | IR oggetto nel caveau | 36 |
 | PIR HC-SR501 | 39 |
 | DHT22 | 4 |
@@ -55,15 +55,19 @@ MicroPython per la Zerynth EVA-ZM1 (ESP32-WROOM-32SE). Stile del codice: [`../ST
 | ULN2003 IN1–IN4 | 16, 17, 19, 23 |
 | Pulsante di reset | EN ↔ GND |
 
-Usati 24 pin. GPIO 0, 2, 5, 12 e 15 sono pin di avvio dell'ESP32: sono stati messi dove non danno problemi
+Usati 23 pin (il 35, solo ingresso, è libero). GPIO 0, 2, 5, 12 e 15 sono pin di avvio dell'ESP32: sono stati messi dove non danno problemi
 (colonne con pull-up, righe, LED verso GND sul 12), ma **va controllata la piedinatura della EVA-ZM1**
 prima di cablare. Servo e stepper vanno alimentati dai 5 V dell'HW-131, con la massa in comune all'ESP32.
 
 ## Uso
 
-- **Aprire:** PIN e `#` sul tastierino, oppure `apri:<PIN>` via MQTT. Il servo sfila il chiavistello, lo stepper apre finché il sensore IR non vede la porta a 90°.
+- **Aprire:** PIN e `#` sul tastierino, oppure `apri:<PIN>` via MQTT. Il servo sfila il chiavistello, lo stepper apre
+  contando i passi dalla porta chiusa (1024 = 90°). Se il magnete non si stacca dal sensore Hall entro `MARGINE_PASSI`, è un guasto.
 - **Chiudere:** `C` (o `#` a porta aperta). Lo stepper chiude finché il sensore Hall non sente il magnete,
+  fa ancora `PASSI_ACCOSTO` passi per appoggiare la porta alla battuta (da lì si contano i passi dell'apertura),
   poi il servo blocca il chiavistello e parte la sorveglianza.
+- **Accensione a porta aperta, guasto o porta forzata:** la posizione non è nota, quindi `apri` viene rifiutato
+  ("Chiudi prima (C)"). Chiudendo con `C` si ritrova lo zero.
 - `*` cancella il PIN, `A` mostra lo stato della rete e i lux. `B` e `D` sono liberi.
 - Con l'allarme acceso il PIN giusto spegne solo l'allarme; per aprire va inserito di nuovo.
 - Dopo `TENTATIVI_MAX` errori il tastierino si blocca per `BLOCCO_MS` e scatta l'allarme `PIN`.
@@ -81,5 +85,7 @@ prima di cablare. Servo e stepper vanno alimentati dai 5 V dell'HW-131, con la m
 
 - `HALL_ATTIVO_BASSO`, `IR_ATTIVO_BASSO`: livello delle uscite dei moduli (trimmer).
 - `VERSO_APERTURA` e `PASSI_APERTURA`: verso di rotazione e passi per 90° sulla cerniera vera.
+- `PASSI_ACCOSTO`: aumentarlo finché la porta si appoggia sempre alla battuta, con pochi passi in più. Il chiavistello
+  entra solo se la porta è a filo entro circa 0,3° (3–4 passi).
 - `ANGOLO_BLOCCATO` / `ANGOLO_SBLOCCATO` del chiavistello.
-- `SOGLIA_LUCE_LUX` e `SOGLIA_SCOSSA_G`: guardare i valori stampati con la cassaforte chiusa e ferma.
+- soglia `luce_lux` e `SOGLIA_SCOSSA_G`: guardare i valori stampati con la cassaforte chiusa e ferma.

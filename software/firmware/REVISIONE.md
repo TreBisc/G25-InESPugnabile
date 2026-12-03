@@ -28,11 +28,11 @@ Con Thonny si caricano sulla scheda i file elencati in cima a `main.py` (mai la 
 | 1 | Semaforo | `componenti_base.py`, `semaforo.py`, `config.py`, `main.py` | approvato |
 | 2 | Buzzer | `buzzer.py` | approvato |
 | 3 | Display OLED | `ssd1306.py`, `display_oled.py`, `logo.py` | approvato |
-| 4 | Tastierino 4×4 + layout del display | `tastierino.py`, `icone.py`, `display_oled.py` (rifatto) | **in prova** |
-| 5 | PIR, Hall, IR | `sensori_digitali.py` | bozza |
-| 6 | Soglie dinamiche | `soglie.py` (nuovo, `GestoreSoglie`) | da scrivere |
-| 7 | DHT22 | `sensore_dht22.py` | bozza |
-| 8 | Luce TSL2561 | `sensore_luce.py` (con riferimento a riposo) | bozza |
+| 4 | Tastierino 4×4 + layout del display | `tastierino.py`, `icone.py`, `display_oled.py` (rifatto) | approvato |
+| 5 | PIR, Hall, IR | `sensori_digitali.py` | approvato, **trimmer di PIR e IR da regolare** |
+| 6 | Soglie dinamiche | `soglie.py` (nuovo, `GestoreSoglie`) | approvato |
+| 7 | DHT22 | `sensore_dht22.py` | approvato |
+| 8 | Luce TSL2561 | `sensore_luce.py` (con riferimento a riposo) | **in prova** |
 | 9 | Accelerometro MPU-6050 | `sensore_movimento.py` (soglia dal gestore) | bozza |
 | 10 | Servo SG90 | `servo.py` | bozza |
 | 11 | Stepper 28BYJ-48 | `stepper.py` | bozza |
@@ -194,3 +194,114 @@ struttura:
 **Se un tasto dà il simbolo sbagliato:** se le righe sono invertite con le colonne, premendo `2` esce `4`;
 se è invertito l'ordine dei fili, i simboli sono scambiati a specchio. Basta cambiare l'ordine dei numeri in
 `PIN_RIGHE` / `PIN_COLONNE` in `config.py`, senza toccare i fili.
+
+## Passo 5 — PIR, Hall e IR
+
+File nuovo: `sensori_digitali.py`. Da sovrascrivere: `config.py`, `main.py`.
+
+I tre moduli rispondono tutti con un solo filo, 0 o 1, quindi ereditano dalla stessa classe base `SensoreDigitale`
+(in `componenti_base.py`, già sulla scheda dal passo 1: **è il momento di leggerla**).
+
+- `SensoreDigitale`: `leggi()` trasforma il valore del pin in `True`/`False` tenendo conto di `attivo_basso`;
+  `aggiorna()` salva lo stato e restituisce `True` **solo quando cambia**.
+- `SensoreHall.porta_chiusa()`, `SensoreIR.ostacolo()`, `SensorePIR.movimento()`: lo stesso stato con un nome
+  che dice cosa significa.
+- `config.py`: aggiunti `PIN_HALL`, `PIN_IR_OGGETTO`, `PIN_PIR`, i tre `..._ATTIVO_BASSO` e `TIMEOUT_INATTIVITA_MS`.
+- `main.py`:
+  - `stato` (situazione della cassaforte, decide il semaforo) e `schermata` (cosa c'è sul display) sono ora
+    due variabili separate, così scrivendo il PIN il semaforo non cambia;
+  - `leggi_sensori()`: il Hall decide `CHIUSA`/`APERTA`, tranne durante un allarme;
+  - `sveglia()` e `controlla_inattivita()`: il risparmio energetico vero, con il PIR. `D` non spegne più, mostra
+    la schermata `SENSORI`; `A` torna allo stato vero della porta.
+
+### Collegamenti
+
+| Modulo | Alimentazione | Uscita |
+|---|---|---|
+| Hall HW-484 | 3V3 | `D0` → GPIO 34 |
+| IR HW-201 | 3V3 | `OUT` → GPIO 36 (scritto **VP** sulla EVA-ZM1) |
+| PIR HC-SR501 | 5V | `OUT` → GPIO 39 (scritto **VN**) |
+
+`VP` e `VN` sono ingressi, non alimentazioni. Hall e IR **mai a 5V**: la loro uscita salirebbe a 5 V sul pin.
+
+### Regolazioni
+
+- **Hall:** girare il trimmer finché il LED del segnale cambia solo col magnete vicino (3–4 mm, come nel modello).
+  Il sensore distingue i due poli: se non sente il magnete, **girare il magnete**. Segnate il lato giusto
+  prima di montarlo nella porta. Le schede di moduli simili (KY-024) danno 1 col magnete, quindi
+  `HALL_ATTIVO_BASSO = False` (la prima bozza aveva `True`): se sul terminale col magnete si legge
+  `Porta chiusa: NO`, mettere `True`.
+- **IR:** trimmer in modo che veda l'oggetto ma non la parete opposta (portata sotto i 7 cm). Gli oggetti neri
+  riflettono poco e si vedono meno.
+- **PIR:** dopo l'accensione serve circa un minuto di assestamento, in cui può segnalare movimenti a caso. Trimmer del
+  tempo al minimo e ponticello su `H` (l'uscita resta alta finché c'è movimento).
+- **Pin non collegato:** 34, 36 e 39 non hanno resistenze interne; senza modulo leggono valori a caso.
+
+### Da verificare prima del passo 11 (stepper)
+
+Il modulo ESP32-WROOM-32SE della EVA-ZM1 contiene un chip di sicurezza ATECC608A su I²C. Potrebbe essere collegato
+ai GPIO 16 e 17, previsti per `IN1` e `IN2` dello stepper. **Non confermato:** guardare schema e tabella dei pin nel
+datasheet Espressif del modulo prima di cablare l'ULN2003.
+
+## Passo 6 — Soglie dinamiche
+
+File nuovo: `soglie.py`. Da sovrascrivere: `config.py`, `main.py`. Nessun componente nuovo.
+
+- `GestoreSoglie`: parte da `SOGLIE` in `config.py` (`nome: (iniziale, minimo, massimo)`);
+  - `imposta(nome, valore)` controlla nome e limiti, cambia il valore e lo salva in `soglie.json`; restituisce `True`/`False`;
+  - `valore(nome)` si chiama **a ogni controllo**, senza copiare la soglia: così una modifica vale subito;
+  - `carica()` rilegge il file all'avvio; se manca o è rovinato restano i valori di `config.py`.
+- Soglie di adesso: `timeout_inattivita_ms` (al posto di `TIMEOUT_INATTIVITA_MS`) e `durata_sirena_ms`.
+  Umidità, luce e scossa si aggiungono ai passi 7, 8 e 9 insieme ai sensori.
+- `main.py`: `B` mostra le soglie (non prova più il `GUASTO`, che tornerà con la porta al passo 12). `leggi_comando()`
+  legge la Shell di Thonny senza bloccare e `gestisci_comando()` esegue `soglie` e `soglia:<nome>=<valore>`,
+  lo stesso formato che arriverà via MQTT. `aggiorna_sirena()` ferma la sirena dopo la durata scelta.
+- Il valore in `soglie.json` **vince** su `config.py`: per tornare ai valori iniziali, cancellare il file dalla scheda.
+
+## Passo 7 — DHT22
+
+File nuovo: `sensore_dht22.py`. Da sovrascrivere: `config.py`, `main.py`.
+
+Collegamenti: `+` → 3V3, `OUT` → GPIO 4, `-` → GND, seguendo le scritte sul modulo. Il sensore nudo a 4 piedini
+vuole anche una resistenza da 10 kΩ tra dato e 3V3 (sui moduli con la schedina di solito c'è già).
+
+- `SensoreAmbientale` e `SensoreDHT22` vengono dal Mini project. Due differenze:
+  - si cattura `Exception` e non solo `OSError`: se i dati arrivano rovinati la libreria `dht` lancia
+    `Exception("checksum error")`, che con il solo `OSError` fermerebbe tutto il programma;
+  - dopo 3 letture sbagliate di fila temperatura e umidità tornano `None`, così non resta sul display un valore vecchio.
+- **`measure()` ferma la scheda per circa 270 ms** (250 + 18 ms di attesa dentro la libreria). Per questo
+  `leggi_ambiente()` in `main.py` legge ogni 10 s e solo se il buzzer tace e il tastierino è fermo da 3 s. Resta un caso
+  raro: un primo tasto premuto proprio durante la lettura può andare perso, basta ripremerlo.
+- `config.py`: aggiunti `PIN_DHT22`, `INTERVALLO_DHT22_MS`, `PAUSA_TASTI_MS`, `MARGINE_UMIDITA` e la soglia `umidita`
+  (70 %, da 20 a 95). Il `soglie.json` già sulla scheda va bene così: la soglia nuova parte dal valore di `config.py`.
+- `controlla_umidita()`: sopra la soglia il display avvisa `UMIDITA ALTA`. È un avviso, non un allarme: niente sirena e semaforo
+  invariato. Si spegne quando l'umidità scende 2 punti sotto la soglia, così non va e viene vicino al limite.
+- Display: `D` alterna `SENSORI` e `AMBIENTE`, `B` alterna le due pagine delle soglie.
+
+**Da ricordare ai passi 11 e 16:** il DHT22 non va letto nemmeno mentre lo stepper gira, altrimenti la porta si ferma
+per 270 ms. `bozze/cassaforte.py` oggi lo legge sempre: va adattata, insieme ai controlli di `leggi_ambiente()`.
+
+## Passo 8 — Luce TSL2561 e riferimento a riposo
+
+File nuovo: `sensore_luce.py`. Da sovrascrivere: `config.py`, `main.py`.
+
+Collegamenti: `VCC` → 3V3 (mai 5V), `GND` → GND, `SDA` → GPIO 21 e `SCL` → GPIO 22, **gli stessi fili del display**.
+`ADDR` e `INT` scollegati. È il secondo dispositivo sul bus I²C: ognuno risponde solo al suo indirizzo (`0x39` e `0x3C`).
+
+- `SensoreLuceTSL2561(ComponenteI2C)`: nei materiali del corso non c'è una classe per questo sensore, quindi registri e
+  formula dei lux vengono dal datasheet. È il primo componente che usa `scrivi_registro()` e `leggi_registri()` della classe base.
+  - Ha due fotodiodi: canale 0 (visibile + infrarosso) e canale 1 (solo infrarosso). Dal rapporto tra i due si ricavano i lux.
+  - Guadagno 16× e misura da 402 ms, adatti al buio. Con molta luce il canale si **satura** (65535) e la formula darebbe
+    pochi lux: in quel caso si restituisce `LUX_MAX` (2000).
+  - Dopo un errore `avvia()` riconfigura il sensore: se ha perso l'alimentazione riparte spento e leggerebbe sempre buio.
+  - `calibra()` salva la luce di adesso come riferimento; `luce_entrata(margine)` confronta la misura con riferimento + margine.
+- **Auto-taratura** in `main.py`: quando la porta si chiude `avvia_taratura()` butta il riferimento vecchio; dopo
+  `ASSESTAMENTO_MS` (1,5 s) `controlla_luce()` ne misura uno nuovo, poi sorveglia. Con porta aperta non si sorveglia.
+- `attiva_allarme(causa, adesso)`: un punto solo da cui partono tutti gli allarmi (`LUCE`, e `PROVA` con il tasto `C`).
+  La causa si legge sul display. `A` spegne l'allarme e rifà la taratura.
+- `config.py`: aggiunti `INDIRIZZO_TSL2561`, `INTERVALLO_LUCE_MS`, `ASSESTAMENTO_MS` e la soglia `luce_lux`
+  (lux **in più** del riferimento: 5, da 0,5 a 1000).
+- Display: `D` scorre `SENSORI`, `AMBIENTE`, `LUCE IN LUX`; la pagina `SOGLIE 2` mostra anche la luce.
+
+**Limite da conoscere:** se la porta si chiude con il caveau già illuminato, quella luce diventa il riferimento.
+**Al passo 14** `bozze/allarmi.py` va adattata: oggi confronta i lux con una soglia fissa, senza riferimento né `GestoreSoglie`.

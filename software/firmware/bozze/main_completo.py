@@ -41,7 +41,6 @@ buzzer = Buzzer(config.PIN_BUZZER)
 
 #Sensori
 hall = SensoreHall(config.PIN_HALL, config.HALL_ATTIVO_BASSO)
-ir_porta = SensoreIR(config.PIN_IR_PORTA, config.IR_ATTIVO_BASSO, "Porta a 90")
 ir_oggetto = SensoreIR(config.PIN_IR_OGGETTO, config.IR_ATTIVO_BASSO, "Oggetto")
 pir = SensorePIR(config.PIN_PIR, config.PIR_ATTIVO_BASSO)
 dht22 = SensoreDHT22(config.PIN_DHT22, config.INTERVALLO_DHT22_MS)
@@ -52,13 +51,14 @@ accelerometro = AccelerometroMPU6050(i2c, soglia_g=config.SOGLIA_SCOSSA_G,
 #Motori e porta
 servo = ServoSG90(config.PIN_SERVO)
 stepper = Stepper28BYJ48(*config.PIN_STEPPER, intervallo=config.INTERVALLO_STEPPER_MS)
-porta = Porta(stepper, servo, hall, ir_porta,
+porta = Porta(stepper, servo, hall,
               angolo_sbloccato=config.ANGOLO_SBLOCCATO,
               angolo_bloccato=config.ANGOLO_BLOCCATO,
               attesa_servo=config.ATTESA_SERVO_MS,
               passi_apertura=config.PASSI_APERTURA,
               margine_passi=config.MARGINE_PASSI,
-              verso_apertura=config.VERSO_APERTURA)
+              verso_apertura=config.VERSO_APERTURA,
+              passi_accosto=config.PASSI_ACCOSTO)
 
 #Logica
 gestore_pin = GestorePIN(config.PIN_SEGRETO, config.LUNGHEZZA_MAX_PIN,
