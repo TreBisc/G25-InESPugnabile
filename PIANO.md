@@ -62,7 +62,7 @@ Nessuna bozza viene cancellata: ogni file esce da `bozze/` solo quando arriva il
 | 9 | Accelerometro MPU-6050 | `sensore_movimento.py` | soglia letta dal gestore a ogni controllo |
 | 10 | Servo SG90 | `servo.py` | |
 | 11 | Stepper 28BYJ-48 | `stepper.py` | |
-| 12 | Porta | `porta.py` | servo + stepper + Hall + IR insieme |
+| 12 | Porta | `porta.py` | servo + stepper + Hall insieme (zero dal Hall, 90° contati in passi) |
 | 13 | PIN | `gestore_pin.py` | |
 | 14 | Allarmi | `allarmi.py` | usa riferimento + margine, soglie dal gestore |
 | 15 | Rete | `rete.py` | + topic `soglie` |
@@ -117,6 +117,46 @@ Stessa regola della Fase 1: un pezzo alla volta, revisione del gruppo, poi il su
 - Il bot lo create voi con BotFather e incollate il token nelle credenziali di Node-RED: il token non va
   nel repository né in chat.
 
+## Funzioni extra (tutte **opzionali**, solo software)
+
+Scelte dal gruppo il 3 dicembre 2026 tra le idee "senza hardware nuovo". Nessuna è obbligatoria: si fanno
+**solo se il passo base è approvato e c'è tempo**, e nessuna deve rallentare le fasi principali.
+Quelle nel firmware entrano come **sotto-passo facoltativo** del passo indicato (i passi 1–8 già approvati
+non si toccano); le altre stanno in Node-RED.
+
+| # | Funzione | Dove | Cosa fa |
+|---|---|---|---|
+| 1 | **PIN anti-rapina** | firmware, passi 13 (`gestore_pin.py`) e 15 (`rete.py`); Telegram | un secondo PIN (es. il PIN vero con l'ultima cifra +1) apre normalmente, ma pubblica in silenzio l'evento `APERTURA SOTTO MINACCIA`: niente buzzer, niente scritta sull'OLED. Node-RED manda subito l'avviso su Telegram |
+| 4 | **Codici ospite a tempo** | Fase 2.1 (`/ospite 2h`) + firmware, passi 13 e 16 | Node-RED genera un codice di 6 cifre e lo manda con `ospite:<codice>,<durata_s>`; la scheda lo accetta **una sola volta** ed entro la scadenza, poi lo cancella. Evento `APERTURA OSPITE` |
+| 6 | **Avviso "cassaforte scollegata"** | firmware, passo 15 (`rete.py`); Telegram | *last will* MQTT: topic `.../connessione` retained, `online` alla connessione, `offline` pubblicato dal broker se la scheda sparisce. Node-RED avvisa su Telegram dopo 1 minuto offline (possibile sabotaggio) |
+| 7 | **Tipo di attacco dall'MPU-6050** *(forse, da valutare al passo 9)* | firmware, passi 9 e 14 | distingue **colpi** (picchi brevi ripetuti), **trapano** (vibrazione continua) e **sollevamento** (cambia l'inclinazione). La causa dell'allarme diventa `SCOSSA: COLPI / TRAPANO / SOLLEVAMENTO` |
+| 9 | **Inventario con l'IR** | firmware, passi 14/16; Node-RED | dopo ogni chiusura confronta l'IR con la chiusura precedente: eventi `OGGETTO PRELEVATO` / `OGGETTO RIPOSTO`. Node-RED tiene il conto: "Cassaforte vuota da 3 giorni" |
+| 12 | **Copia digitale 3D** | Fase 2, **per ultima** | nella dashboard il modello STL di `stampa/` mostrato con Three.js (nodo template): lo sportello segue lo stato della porta, il corpo diventa rosso in allarme. Solo se avanza tempo prima del video |
+| 13 | **Mappa delle aperture** | Fase 2, pagina *Registro eventi* | griglia giorni × ore con le aperture e cronologia degli allarmi, dai dati del topic `eventi` |
+| 14 | **Bot AI su Telegram** | Fase 2.1 (tappa A di [`PIANO_BOT_AI.md`](PIANO_BOT_AI.md)) | domande in testo o vocale ("Perché è suonato l'allarme ieri?") con risposte di Claude, che legge stato ed eventi; riassunto della giornata ogni sera. Nessun hardware |
+| 15 | **Si arma da sola quando esci** | Fase 2.1 | Node-RED riceve la posizione del telefono (posizione live di Telegram o un'app come OwnTracks). Fuori casa → modalità `fuori casa`: avviso Telegram a **ogni** apertura e soglie più sensibili (inviate con `soglia:`); al rientro tornano quelle normali |
+| 16 | **Chiusura automatica** | firmware, passi 12 (`porta.py`) e 16 (`cassaforte.py`); soglia nuova | porta aperta da troppo tempo → bip sempre più fitti e conto alla rovescia sull'OLED (es. 10 s), poi si chiude da sola. Un tasto qualsiasi rimanda il conto. Il tempo è una soglia dinamica, `chiusura_auto_s` (0 = disattivata), modificabile da dashboard. Evento `CHIUSURA AUTOMATICA` |
+| 17 | **Menu sull'OLED dal tastierino** | firmware, passo 16 (usa display e tastierino già approvati) | con la cassaforte aperta, un tasto lettera apre il menu: **cambio PIN** (chiede il PIN vecchio, poi il nuovo due volte), **volume** del buzzer (il `volume` di `buzzer.py`), **luminosità** del display (`contrast()` del driver SSD1306), **lettura delle soglie**. Le impostazioni si salvano in flash come le soglie |
+| 18 | **Utenti con PIN personali** | firmware, passo 13 (`gestore_pin.py`); dashboard | ogni utente ha nome e PIN (es. 3–5 utenti in `utenti.json`). `conferma()` restituisce anche **chi** ha aperto: eventi `APERTA DA MARIO`, registro e mappa delle aperture per utente. Gli utenti si aggiungono e tolgono dalla dashboard o dal menu (solo l'utente amministratore) |
+
+**Note:**
+- La 1, la 4 e la 18 si scrivono insieme al passo 13: il gestore del PIN riconosce l'utente e il tipo di codice
+  (normale, anti-rapina, ospite) e restituisce entrambi. Ogni utente può avere il suo PIN anti-rapina.
+- I PIN si salvano in flash come **hash** (`hashlib.sha256` con un sale), non in chiaro: chi legge la flash non li trova.
+- La 16 e la 17 riusano il `GestoreSoglie`: `chiusura_auto_s`, volume e luminosità sono valori come gli altri,
+  con limiti in `config.py`, salvati e modificabili sia dal menu sia dalla dashboard.
+- La 16 non chiude mai se l'IR o il Hall segnalano qualcosa di strano (porta non nella posizione attesa): in quel caso
+  avvisa e basta, per non chiudere la porta su una mano.
+- La 6 è la più rapida (poche righe in `rete.py`) e conviene farla subito al passo 15.
+- La 15 usa le soglie dinamiche già previste: non serve nessun comando nuovo sulla scheda.
+- Il secondo PIN, i codici ospite e la posizione del telefono non vanno nel repository né nei log pubblici.
+
+**Verifica:** PIN anti-rapina → porta aperta, nessun segnale sulla cassaforte, messaggio su Telegram; codice
+ospite usato due volte → la seconda volta rifiutato, e rifiutato anche dopo la scadenza; scheda staccata →
+avviso entro un minuto e mezzo; oggetto tolto e porta chiusa → `OGGETTO PRELEVATO`; porta lasciata aperta → bip, conto alla rovescia e
+chiusura, con un tasto il conto riparte; cambio PIN con il PIN vecchio sbagliato → rifiutato; PIN di due utenti
+diversi → nel registro compaiono i due nomi.
+
 ## Fase 3 — Modello 3D e stampa
 1. **Subito, in parallelo:** misurare col calibro i pezzi della tabella "Da misurare" di `stampa/README.md`,
    aggiornare i parametri in `genera_monolite.py`, rigenerare STL e render, controllare che il controllo
@@ -124,7 +164,7 @@ Stessa regola della Fase 1: un pezzo alla volta, revisione del gruppo, poi il su
 2. Stampare i **provini** (incastri, sede del dado, gancio, perno/asola, sportello) e tarare i giochi.
 3. Revisione del gruppo sui render e **conferma finale** del modello (v2).
 4. Stampa delle parti, montaggio secondo `stampa/README.md`, cablaggio definitivo.
-5. Taratura sul pezzo vero: `PASSI_APERTURA`, `VERSO_APERTURA`, angoli del chiavistello, livelli Hall/IR;
+5. Taratura sul pezzo vero: `PASSI_APERTURA`, `PASSI_ACCOSTO`, `VERSO_APERTURA`, angoli del chiavistello, livelli Hall/IR;
    le soglie iniziali si rifanno con la cassaforte chiusa (e restano modificabili dalla dashboard).
 
 ## Fase 4 — Video, PowerPoint, guida utente
@@ -144,6 +184,6 @@ Stessa regola della Fase 1: un pezzo alla volta, revisione del gruppo, poi il su
 - **Fase 2:** dashboard prima col simulatore, poi con la scheda vera; ogni comando della dashboard deve
   produrre l'effetto e l'evento corrispondente.
 - **Fase 2.1:** allarme provocato → messaggio Telegram; `/apri` da chat non autorizzata → rifiutato.
-- **Fase 3:** controllo collisioni dello script, provini, poi porta che apre e chiude da sola con i fine corsa.
+- **Fase 3:** controllo collisioni dello script, provini, poi porta che apre e chiude da sola (Hall e conteggio dei passi).
 - **Fase 4:** prova generale della presentazione con il video, entro il 28 gennaio.
 

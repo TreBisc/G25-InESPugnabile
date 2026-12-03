@@ -106,6 +106,10 @@ class Cassaforte:
                 self.allarmi.disattiva_sorveglianza()
                 self.mostra_messaggio("PIN corretto", adesso)
                 self.evento("APERTURA DA " + origine)
+            elif self.porta.stato in (Porta.CHIUSA, Porta.GUASTO):
+                #Posizione della porta sconosciuta: chiudendola si ritrova lo zero
+                self.mostra_messaggio("Chiudi prima (C)", adesso)
+                self.evento("APERTURA RIFIUTATA: PRIMA CHIUDERE LA PORTA")
 
         elif risultato == GestorePIN.ERRATO:
             self.buzzer.suona(suoni.SUONO_PIN_ERRATO)

@@ -201,7 +201,7 @@ a{color:var(--accent)}
         <div class="title"><h3>Sensore Hall HW-484</h3><span class="model">KY-024 · sensore lineare 49E</span></div>
         <div class="chips"><span class="chip">analogico AO</span><span class="chip">digitale DO</span></div>
         <dl>
-          <div><dt>Funzione</dt><dd>Sente il magnete nella porta: conferma che la porta è davvero chiusa prima di bloccare il chiavistello.</dd></div>
+          <div><dt>Funzione</dt><dd>Sente il magnete nella porta: conferma che la porta è davvero chiusa prima di bloccare il chiavistello. È anche lo zero da cui lo stepper conta i passi per aprire a 90°.</dd></div>
           <div><dt>Nel modello</dt><dd>Culla nella fascia, sopra l'angolo in alto a destra della porta. Il magnete (circa Ø18 × 4 mm) è nella porta.</dd></div>
         </dl>
       </div>
@@ -209,11 +209,11 @@ a{color:var(--accent)}
     <article class="card">
       <figure><img src="foto/ir-hw201.jpg" alt="Modulo IR blu HW-201 con LED trasparente e ricevitore nero" loading="lazy"></figure>
       <div class="body">
-        <div class="title"><h3>Sensore IR di ostacoli ×2</h3><span class="model">HW-201 · tipo FC-51</span></div>
+        <div class="title"><h3>Sensore IR di ostacoli</h3><span class="model">HW-201 · tipo FC-51</span></div>
         <div class="chips"><span class="chip">digitale</span><span class="chip muted">portata col trimmer</span></div>
         <dl>
-          <div><dt>Funzione</dt><dd>Il primo segnala la porta aperta a 90°: è il riferimento dello stepper, che da solo non sa dove si trova. Il secondo rileva se c'è un oggetto nel caveau.</dd></div>
-          <div><dt>Nel modello</dt><dd>Il primo nella cornice sinistra del fronte, inclinato verso la porta. Il secondo in basso sulla paratia, rivolto alla porta, con portata sotto i 7 cm.</dd></div>
+          <div><dt>Funzione</dt><dd>Rileva se c'è un oggetto nel caveau.</dd></div>
+          <div><dt>Nel modello</dt><dd>In basso sulla paratia, rivolto alla porta, con portata sotto i 7 cm.</dd></div>
         </dl>
       </div>
     </article>
@@ -356,7 +356,7 @@ a{color:var(--accent)}
   <div class="sec-head"><span class="label">Da sapere</span><h2>Note</h2></div>
   <div class="notes">
     <div class="note"><h3>Durata della batteria</h3><p>Una 9V alcalina tiene circa 500 mAh. Con ESP32 in Wi-Fi, stepper e servo dura poche ore. Nel firmware conviene spegnere le bobine dello stepper quando è fermo. Con lo stesso vano si può usare una 9V ricaricabile al litio.</p></div>
-    <div class="note"><h3>Pin dell'ESP32</h3><p>Servono circa 24 pin: tastierino 8, I²C 2 (condivisi da OLED, TSL2561 e MPU-6050), DHT22 1, Hall 1, IR 2, PIR 1, buzzer 1, semaforo 3, servo 1, stepper 4. Il reset usa EN. PIR, IR e Hall vanno sui pin di solo ingresso 34, 35, 36 e 39.</p></div>
+    <div class="note"><h3>Pin dell'ESP32</h3><p>Servono circa 23 pin: tastierino 8, I²C 2 (condivisi da OLED, TSL2561 e MPU-6050), DHT22 1, Hall 1, IR 1, PIR 1, buzzer 1, semaforo 3, servo 1, stepper 4. Il reset usa EN. Hall, IR e PIR vanno sui pin di solo ingresso 34, 36 e 39; il 35 resta libero.</p></div>
     <div class="note"><h3>Misure da prendere</h3><p>Nel modello 3D le schedine nuove hanno misure tipiche. Vanno controllate col calibro: semaforo, PIR, GY-2561, HW-484, HW-201, MPU-6050, magnete, pulsante di reset e breadboard.</p></div>
   </div>
 </section>

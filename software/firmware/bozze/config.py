@@ -24,9 +24,8 @@ PIN_LED_VERDE = 25
 #Buzzer piezo (PWM)
 PIN_BUZZER = 27
 
-#Sensori digitali: tutti sui pin di solo ingresso 34, 35, 36, 39
+#Sensori digitali: sui pin di solo ingresso 34, 36, 39 (il 35 e' libero)
 PIN_HALL = 34
-PIN_IR_PORTA = 35
 PIN_IR_OGGETTO = 36
 PIN_PIR = 39
 
@@ -39,8 +38,8 @@ PIN_STEPPER = (16, 17, 19, 23)   #IN1, IN2, IN3, IN4 dell'ULN2003
 
 #================ LIVELLI DEI SENSORI DIGITALI ================
 #True se il sensore manda 0 quando "vede" qualcosa.
-#HW-201: uscita bassa con ostacolo. HW-484: dipende dal trimmer, da provare.
-HALL_ATTIVO_BASSO = True
+#HW-201: uscita bassa con ostacolo. HW-484: di solito alta col magnete, confermare al passo 5.
+HALL_ATTIVO_BASSO = False
 IR_ATTIVO_BASSO = True
 PIR_ATTIVO_BASSO = False
 
@@ -58,8 +57,9 @@ ATTESA_SERVO_MS = 600           #tempo per far arrivare il servo in posizione
 
 #Stepper sull'asse della cerniera: 4096 mezzi passi = 1 giro, 90 gradi = 1024
 PASSI_APERTURA = 1024
-MARGINE_PASSI = 200             #passi in più concessi prima di dichiarare un guasto
-INTERVALLO_STEPPER_MS = 3       #un mezzo passo ogni 3 ms
+MARGINE_PASSI = 200             #apertura: passi entro cui il magnete deve staccarsi; chiusura: passi in più concessi
+INTERVALLO_STEPPER_MS = 5       #un mezzo passo ogni 5 ms: 90 gradi in circa 5 s, con piu' coppia alla partenza
+PASSI_ACCOSTO = 60              #passi dopo lo scatto del Hall: la porta deve appoggiarsi alla battuta, da tarare
 VERSO_APERTURA = 1              #-1 se il motore apre girando al contrario
 
 #================ ALLARMI ================
@@ -88,6 +88,6 @@ INTERVALLO_PUBBLICAZIONE_MS = 5000
 INTERVALLO_RIPROVA_RETE_MS = 30000
 
 #================ VARI ================
-INTERVALLO_DHT22_MS = 5000      #mai sotto i 2000 ms
+INTERVALLO_DHT22_MS = 10000     #mai sotto i 2000 ms
 DURATA_MESSAGGIO_MS = 2000      #quanto restano sul display i messaggi come "PIN errato"
 INTERVALLO_STAMPA_MS = 2000     #stampa dello stato sul terminale di Thonny
